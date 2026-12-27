@@ -8,8 +8,10 @@
         wood:   { key: 'wood_type.mp3',  tap: 'wood.mp3' },
         water:  { key: 'water_type.mp3', tap: 'waterdrop.mp3' },
         pencil: { key: 'pencil.mp3',     tap: 'page_flip.mp3' },
+        honey:  { key: 'honey.mp3',      tap: 'honey_click.mp3' },
+        ice:    { key: 'ice.mp3',        tap: 'ice_click.mp3' },
     };
-    const VALID_STYLES = ['pebble', 'wood', 'water', 'pencil'];
+    const VALID_STYLES = ['pebble', 'wood', 'water', 'pencil', 'honey', 'ice'];
 
     // 음색 및 동작(key/tap)별 재생 길이(초), 볼륨 보정 배율, 에너지 임계치
     const STYLE_CONFIG = {
@@ -24,6 +26,12 @@
 
         pencil_key: { dur: 0.35,  gainBoost: 1.25, energyRatio: 0.22 },
         pencil_tap: { dur: 0.55,  gainBoost: 1.2,  energyRatio: 0.22, onlyFirst: true },
+
+        honey_key:  { dur: 0.22,  gainBoost: 2.0,  energyRatio: 0.22 },
+        honey_tap:  { dur: 0.28,  gainBoost: 1.4,  energyRatio: 0.22 },
+
+        ice_key:    { dur: 0.20,  gainBoost: 1.2,  energyRatio: 0.25 },
+        ice_tap:    { dur: 0.25,  gainBoost: 1.1,  energyRatio: 0.22 },
     };
 
     const defaults = {
@@ -219,8 +227,8 @@
             : (isKey ? 0.95 + Math.random() * 0.10 : 0.98 + Math.random() * 0.04);
 
         const gain = ctx.createGain();
-        // rawPlay가 true면 자동 증폭을 무시하고 사용자가 지정한 볼륨만 그대로 적용
-        const peakGain = cfg.rawPlay ? userVol : Math.min(2.5, sample.gainVal * userVol);
+        // rawPlay가 true면 자동 증폭을 무시하고 사용자가 지정한 볼륨만 그대로 적용 (상한 3.5로 상향)
+        const peakGain = cfg.rawPlay ? userVol : Math.min(3.5, sample.gainVal * userVol);
         const fadeIn = Math.min(0.005, playDur * 0.1);
         const fadeOutStart = Math.max(fadeIn + 0.01, playDur - Math.min(0.03, playDur * 0.3));
 
@@ -412,10 +420,12 @@
                     <label class="st-field">
                         ASMR 음색
                         <select id="sb_asmr_style" class="text_pole">
-                            <option value="pebble">🪨 조약돌 타건 + 마우스 클릭</option>
-                            <option value="wood">🪵 우드 키보드 + 우드 클릭</option>
-                            <option value="water">💧 물 찰박 + 물방울 클릭</option>
-                            <option value="pencil">✏️ 연필 소리 + 책 넘김 클릭</option>
+                            <option value="pebble">🪨 조약돌</option>
+                            <option value="wood">🪵 우드</option>
+                            <option value="water">💧 물</option>
+                            <option value="pencil">✏️ 연필</option>
+                            <option value="honey">🍯 꿀</option>
+                            <option value="ice">🧊 얼음</option>
                         </select>
                     </label>
                     <label class="st-field">
