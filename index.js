@@ -79,7 +79,13 @@
     function getAudioCtx() {
         const AC = window.AudioContext || window.webkitAudioContext;
         if (!AC) return null;
-        if (!audioCtx) audioCtx = new AC();
+        if (!audioCtx) {
+            try {
+                audioCtx = new AC({ latencyHint: 'interactive' });
+            } catch (e) {
+                audioCtx = new AC();
+            }
+        }
         if (audioCtx.state === 'suspended') {
             audioCtx.resume().catch(() => {});
         }
@@ -392,7 +398,7 @@
         const TEXT_INPUT_TYPES = new Set(['text', 'search', 'password', 'email', 'url', 'tel', 'number']);
         let lastTypeTs = 0;
 
-        document.addEventListener('input', (e) => {
+        const handleTyping = (e) => {
             if (!e.isTrusted) return;
             const t = e.target;
             if (!t) return;
@@ -405,7 +411,11 @@
             if (now - lastTypeTs < minGap) return;
             lastTypeTs = now;
             playFeedback('key');
-        }, { passive: true });
+        };
+
+        // 모바일 딜레이 최소화를 위해 beforeinput 우선 감지 + 일부 키보드 호환용 input 백업
+        document.addEventListener('beforeinput', handleTyping, { passive: true });
+        document.addEventListener('input', handleTyping, { passive: true });
 
         document.addEventListener('click', (e) => {
             if (!e.isTrusted) return;
