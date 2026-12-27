@@ -27,7 +27,7 @@
         pencil_key: { dur: 0.35,  gainBoost: 1.25, energyRatio: 0.22 },
         pencil_tap: { dur: 0.55,  gainBoost: 1.2,  energyRatio: 0.22, onlyFirst: true },
 
-        honey_key:  { dur: 0.45,  gainBoost: 1.15, energyRatio: 0.22, rawPlay: true },
+        honey_key:  { dur: 0.90,  gainBoost: 1.15, energyRatio: 0.15, rawPlay: true },
         honey_tap:  { dur: 0.35,  gainBoost: 0.85, energyRatio: 0.22 },
 
         ice_key:    { dur: 0.35,  gainBoost: 0.95, energyRatio: 0.20 },
@@ -229,11 +229,11 @@
 
         const src = ctx.createBufferSource();
         src.buffer = sample.buffer;
-        // 우드 테마는 1.0 고정, 꿀 타건은 새 파일 톤에 맞춰 0.92~1.0으로 재생
+        // 우드 테마는 1.0 고정, 꿀 타건은 0.72~0.85로 낮춰 늘어지고 질척거리는 느낌 강조
         if (cacheKey === 'wood_key' || cacheKey === 'wood_tap') {
             src.playbackRate.value = 1.0;
         } else if (cacheKey === 'honey_key') {
-            src.playbackRate.value = 0.92 + Math.random() * 0.08;
+            src.playbackRate.value = 0.72 + Math.random() * 0.13;
         } else {
             src.playbackRate.value = isKey
                 ? 0.95 + Math.random() * 0.10
@@ -247,9 +247,9 @@
             : Math.min(5.0, sample.gainVal * userVol);
 
         const fadeIn = Math.min(0.008, playDur * 0.12);
-        // honey_key는 재생 시간의 55% 지점부터 서서히 페이드아웃
+        // honey_key는 재생 시간의 72% 지점부터 페이드아웃하여 여운을 길게 유지
         const fadeOutStart = (cacheKey === 'honey_key')
-            ? Math.max(fadeIn + 0.02, playDur * 0.55)
+            ? Math.max(fadeIn + 0.02, playDur * 0.72)
             : Math.max(fadeIn + 0.01, playDur - Math.min(0.03, playDur * 0.3));
 
         gain.gain.setValueAtTime(0.0001, now);
@@ -401,7 +401,7 @@
             if (!isTextarea && !isTextInput) return;
 
             const now = Date.now();
-            const minGap = settings.audio.style === 'honey' ? 75 : 45;
+            const minGap = settings.audio.style === 'honey' ? 110 : 45;
             if (now - lastTypeTs < minGap) return;
             lastTypeTs = now;
             playFeedback('key');
