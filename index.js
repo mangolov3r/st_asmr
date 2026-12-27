@@ -31,7 +31,7 @@
         honey_tap:  { dur: 0.28,  gainBoost: 1.4,  energyRatio: 0.22 },
 
         ice_key:    { dur: 0.20,  gainBoost: 1.2,  energyRatio: 0.25 },
-        ice_tap:    { dur: 0.25,  gainBoost: 1.1,  energyRatio: 0.22 },
+        ice_tap:    { dur: 0.45,  gainBoost: 1.1,  energyRatio: 0.18, onlyIndex: 1 },
     };
 
     const defaults = {
@@ -211,10 +211,18 @@
 
         const cfg = STYLE_CONFIG[cacheKey] || STYLE_CONFIG.pebble_key;
         const now = ctx.currentTime;
-        // onlyFirst가 true면 항상 첫 번째 소리 시작점 사용
-        const startSec = cfg.onlyFirst
-            ? (sample.validStarts && sample.validStarts[0] ? sample.validStarts[0] : 0)
-            : pickRandomStart(sample, cacheKey);
+
+        // onlyFirst면 첫 번째(0), onlyIndex가 있으면 해당 순서의 소리 시작점 사용
+        let startSec;
+        if (cfg.onlyFirst) {
+            startSec = (sample.validStarts && sample.validStarts[0] !== undefined) ? sample.validStarts[0] : 0;
+        } else if (typeof cfg.onlyIndex === 'number') {
+            const idx = Math.min(cfg.onlyIndex, Math.max(0, (sample.validStarts?.length || 1) - 1));
+            startSec = (sample.validStarts && sample.validStarts[idx] !== undefined) ? sample.validStarts[idx] : 0;
+        } else {
+            startSec = pickRandomStart(sample, cacheKey);
+        }
+
         const targetDur = cfg.dur;
         const remain = Math.max(0.04, sample.totalDur - startSec);
         const playDur = Math.min(remain, targetDur);
