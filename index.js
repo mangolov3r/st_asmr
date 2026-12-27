@@ -27,8 +27,8 @@
         pencil_key: { dur: 0.35,  gainBoost: 1.25, energyRatio: 0.22 },
         pencil_tap: { dur: 0.55,  gainBoost: 1.2,  energyRatio: 0.22, onlyFirst: true },
 
-        honey_key:  { dur: 0.75,  gainBoost: 2.2,  energyRatio: 0.15 },
-        honey_tap:  { dur: 0.35,  gainBoost: 0.85, energyRatio: 0.20 },
+        honey_key:  { dur: 0.65,  gainBoost: 1.2,  energyRatio: 0.25, rawPlay: true },
+        honey_tap:  { dur: 0.35,  gainBoost: 0.85, energyRatio: 0.22 },
 
         ice_key:    { dur: 0.35,  gainBoost: 0.95, energyRatio: 0.20 },
         ice_tap:    { dur: 0.45,  gainBoost: 1.1,  energyRatio: 0.18, onlyIndex: 1 },
@@ -242,9 +242,12 @@
 
         const gain = ctx.createGain();
         // rawPlay가 true면 자동 증폭을 무시하고 사용자가 지정한 볼륨만 그대로 적용 (상한 5.0으로 상향)
-        const peakGain = cfg.rawPlay ? userVol : Math.min(5.0, sample.gainVal * userVol);
-        const fadeIn = Math.min(0.005, playDur * 0.1);
-        const fadeOutStart = Math.max(fadeIn + 0.01, playDur - Math.min(0.03, playDur * 0.3));
+        const peakGain = cfg.rawPlay ? userVol * cfg.gainBoost : Math.min(5.0, sample.gainVal * userVol);
+        const fadeIn = Math.min(0.008, playDur * 0.12);
+        // honey_key는 재생 시간의 45% 지점부터 서서히 페이드아웃하여 뒷 노이즈 차단
+        const fadeOutStart = (cacheKey === 'honey_key')
+            ? Math.max(fadeIn + 0.02, playDur * 0.45)
+            : Math.max(fadeIn + 0.01, playDur - Math.min(0.03, playDur * 0.3));
 
         gain.gain.setValueAtTime(0.0001, now);
         gain.gain.linearRampToValueAtTime(peakGain, now + fadeIn);
