@@ -27,8 +27,8 @@
         pencil_key: { dur: 0.35,  gainBoost: 1.25, energyRatio: 0.22 },
         pencil_tap: { dur: 0.55,  gainBoost: 1.2,  energyRatio: 0.22, onlyFirst: true },
 
-        honey_key:  { dur: 0.22,  gainBoost: 3.0,  energyRatio: 0.22 },
-        honey_tap:  { dur: 0.28,  gainBoost: 0.85, energyRatio: 0.22 },
+        honey_key:  { dur: 0.75,  gainBoost: 2.2,  energyRatio: 0.15 },
+        honey_tap:  { dur: 0.35,  gainBoost: 0.85, energyRatio: 0.20 },
 
         ice_key:    { dur: 0.35,  gainBoost: 0.95, energyRatio: 0.20 },
         ice_tap:    { dur: 0.45,  gainBoost: 1.1,  energyRatio: 0.18, onlyIndex: 1 },
@@ -229,10 +229,16 @@
 
         const src = ctx.createBufferSource();
         src.buffer = sample.buffer;
-        // 우드 테마는 음정 변화 없이 원본 속도(1.0)로 재생
-        src.playbackRate.value = (cacheKey === 'wood_key' || cacheKey === 'wood_tap')
-            ? 1.0
-            : (isKey ? 0.95 + Math.random() * 0.10 : 0.98 + Math.random() * 0.04);
+        // 우드 테마는 1.0 고정, 꿀 타건은 0.85~0.95로 낮춰 진득한 느낌 강조
+        if (cacheKey === 'wood_key' || cacheKey === 'wood_tap') {
+            src.playbackRate.value = 1.0;
+        } else if (cacheKey === 'honey_key') {
+            src.playbackRate.value = 0.85 + Math.random() * 0.10;
+        } else {
+            src.playbackRate.value = isKey
+                ? 0.95 + Math.random() * 0.10
+                : 0.98 + Math.random() * 0.04;
+        }
 
         const gain = ctx.createGain();
         // rawPlay가 true면 자동 증폭을 무시하고 사용자가 지정한 볼륨만 그대로 적용 (상한 5.0으로 상향)
@@ -389,7 +395,8 @@
             if (!isTextarea && !isTextInput) return;
 
             const now = Date.now();
-            if (now - lastTypeTs < 45) return;
+            const minGap = settings.audio.style === 'honey' ? 95 : 45;
+            if (now - lastTypeTs < minGap) return;
             lastTypeTs = now;
             playFeedback('key');
         }, { passive: true });
