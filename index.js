@@ -34,7 +34,7 @@
         honey_key:  { dur: 0.45,  gainBoost: 1.0,  energyRatio: 0.20, rawPlay: true },
         honey_tap:  { dur: 0.35,  gainBoost: 0.85, energyRatio: 0.22 },
 
-        ice_key:    { dur: 0.25,  gainBoost: 0.32, energyRatio: 0.22 },
+        ice_key:    { dur: 0.45,  gainBoost: 0.32, energyRatio: 0.22 },
         ice_tap:    { dur: 0.45,  gainBoost: 1.1,  energyRatio: 0.18, onlyIndex: 1 },
     };
 
@@ -239,13 +239,13 @@
 
         const src = ctx.createBufferSource();
         src.buffer = sample.buffer;
-        // 우드 테마는 1.0 고정, 꿀 타건은 0.85~0.95, 얼음 타건은 0.95~1.03으로 투명감 유지
+        // 우드 테마는 1.0 고정, 꿀 타건은 0.85~0.95, 얼음 타건은 0.90~0.96으로 차분한 투명감 유지
         if (cacheKey === 'wood_key' || cacheKey === 'wood_tap') {
             src.playbackRate.value = 1.0;
         } else if (cacheKey === 'honey_key') {
             src.playbackRate.value = 0.85 + Math.random() * 0.10;
         } else if (cacheKey === 'ice_key') {
-            src.playbackRate.value = 0.95 + Math.random() * 0.08;
+            src.playbackRate.value = 0.90 + Math.random() * 0.06;
         } else {
             src.playbackRate.value = isKey
                 ? 0.95 + Math.random() * 0.10
@@ -259,10 +259,12 @@
             : Math.min(5.0, sample.gainVal * userVol);
 
         const fadeIn = Math.min(0.008, playDur * 0.12);
-        // honey_key는 재생 시간의 72% 지점부터 페이드아웃하여 여운을 길게 유지
+        // honey_key는 72%, ice_key는 65% 지점부터 페이드아웃하여 여운을 자연스럽게 유지
         const fadeOutStart = (cacheKey === 'honey_key')
             ? Math.max(fadeIn + 0.02, playDur * 0.72)
-            : Math.max(fadeIn + 0.01, playDur - Math.min(0.03, playDur * 0.3));
+            : (cacheKey === 'ice_key')
+                ? Math.max(fadeIn + 0.02, playDur * 0.65)
+                : Math.max(fadeIn + 0.01, playDur - Math.min(0.03, playDur * 0.3));
 
         gain.gain.setValueAtTime(0.0001, now);
         gain.gain.linearRampToValueAtTime(peakGain, now + fadeIn);
