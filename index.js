@@ -27,7 +27,7 @@
         pencil_key: { dur: 0.35,  gainBoost: 1.25, energyRatio: 0.22 },
         pencil_tap: { dur: 0.55,  gainBoost: 1.2,  energyRatio: 0.22, onlyFirst: true },
 
-        honey_key:  { dur: 0.65,  gainBoost: 1.2,  energyRatio: 0.25, rawPlay: true },
+        honey_key:  { dur: 0.65,  gainBoost: 3.5,  energyRatio: 0.25, rawPlay: true },
         honey_tap:  { dur: 0.35,  gainBoost: 0.85, energyRatio: 0.22 },
 
         ice_key:    { dur: 0.35,  gainBoost: 0.95, energyRatio: 0.20 },
@@ -241,8 +241,11 @@
         }
 
         const gain = ctx.createGain();
-        // rawPlay가 true면 자동 증폭을 무시하고 사용자가 지정한 볼륨만 그대로 적용 (상한 5.0으로 상향)
-        const peakGain = cfg.rawPlay ? userVol * cfg.gainBoost : Math.min(5.0, sample.gainVal * userVol);
+        // rawPlay일 때도 honey_key는 sample.gainVal을 곱해 작은 원본 음량을 보정
+        const peakGain = (cfg.rawPlay && cacheKey !== 'honey_key')
+            ? userVol * cfg.gainBoost
+            : Math.min(5.0, sample.gainVal * userVol);
+
         const fadeIn = Math.min(0.008, playDur * 0.12);
         // honey_key는 재생 시간의 45% 지점부터 서서히 페이드아웃하여 뒷 노이즈 차단
         const fadeOutStart = (cacheKey === 'honey_key')
