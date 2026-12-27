@@ -4,12 +4,12 @@
 
     // 테마별 타건(key)과 클릭(tap) 음원 파일 매핑
     const SOUND_MAP = {
-        pebble: { key: 'pebble.mp3',     tap: 'mouse_click.mp3' },
-        wood:   { key: 'wood_type.mp3',  tap: 'wood.mp3' },
-        water:  { key: 'water_type.mp3', tap: 'waterdrop.mp3' },
-        pencil: { key: 'pencil.mp3',     tap: 'page_flip.mp3' },
-        honey:  { key: 'honey.mp3',      tap: 'honey_click.mp3' },
-        ice:    { key: 'ice.mp3',        tap: 'ice_click.mp3' },
+        pebble: { key: 'pebble.mp3',      tap: 'mouse_click.mp3' },
+        wood:   { key: 'wood_type.mp3',   tap: 'wood.mp3' },
+        water:  { key: 'water_type.mp3',  tap: 'waterdrop.mp3' },
+        pencil: { key: 'pencil.mp3',      tap: 'page_flip.mp3' },
+        honey:  { key: 'honey_click.mp3', tap: 'honey_click.mp3' },
+        ice:    { key: 'ice.mp3',         tap: 'ice_click.mp3' },
     };
     const VALID_STYLES = ['pebble', 'wood', 'water', 'pencil', 'honey', 'ice'];
 
@@ -27,7 +27,7 @@
         pencil_key: { dur: 0.35,  gainBoost: 1.25, energyRatio: 0.22 },
         pencil_tap: { dur: 0.55,  gainBoost: 1.2,  energyRatio: 0.22, onlyFirst: true },
 
-        honey_key:  { dur: 0.90,  gainBoost: 1.15, energyRatio: 0.15, rawPlay: true },
+        honey_key:  { dur: 0.45,  gainBoost: 1.0,  energyRatio: 0.20, rawPlay: true },
         honey_tap:  { dur: 0.35,  gainBoost: 0.85, energyRatio: 0.22 },
 
         ice_key:    { dur: 0.35,  gainBoost: 0.95, energyRatio: 0.20 },
@@ -131,13 +131,8 @@
         const minRms = Math.max(0.004, maxRms * cfg.energyRatio);
         const maxStartAllowed = Math.max(0, totalDur - cfg.dur);
 
-        // honey_key는 나무/용기 부딪히는 듯한 순간 피크(날카로운 충격음)가 있는 구간 제외
         let validStarts = windows
-            .filter((w) => {
-                if (w.rms < minRms || w.startSec > maxStartAllowed) return false;
-                if (cacheKey === 'honey_key' && w.rms > maxRms * 0.72) return false;
-                return true;
-            })
+            .filter((w) => w.rms >= minRms && w.startSec <= maxStartAllowed)
             .map((w) => w.startSec);
 
         if (validStarts.length === 0) {
@@ -234,11 +229,11 @@
 
         const src = ctx.createBufferSource();
         src.buffer = sample.buffer;
-        // 우드 테마는 1.0 고정, 꿀 타건은 0.72~0.85로 낮춰 늘어지고 질척거리는 느낌 강조
+        // 우드 테마는 1.0 고정, 꿀 타건은 0.85~0.95로 낮춰 묵직한 느낌 강조
         if (cacheKey === 'wood_key' || cacheKey === 'wood_tap') {
             src.playbackRate.value = 1.0;
         } else if (cacheKey === 'honey_key') {
-            src.playbackRate.value = 0.72 + Math.random() * 0.13;
+            src.playbackRate.value = 0.85 + Math.random() * 0.10;
         } else {
             src.playbackRate.value = isKey
                 ? 0.95 + Math.random() * 0.10
@@ -406,7 +401,7 @@
             if (!isTextarea && !isTextInput) return;
 
             const now = Date.now();
-            const minGap = settings.audio.style === 'honey' ? 110 : 45;
+            const minGap = settings.audio.style === 'honey' ? 90 : 45;
             if (now - lastTypeTs < minGap) return;
             lastTypeTs = now;
             playFeedback('key');
