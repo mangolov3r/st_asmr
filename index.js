@@ -1,4 +1,8 @@
 (function () {
+    const APP_VERSION = '1.0.0'; // 필요시 배포할 때마다 숫자를 올려주세요
+    const EXTENSION_NAME = 'st_asmr';
+    const REMOTE_INDEX_URL = 'https://raw.githubusercontent.com/mangolov3r/st_asmr/main/index.js';
+
     const STORAGE_KEY = 'strawberry_settings_v1';
     const SFX_BASE_URL = new URL('./sounds/', import.meta.url).href;
 
@@ -319,6 +323,79 @@
         }
     }
 
+    // 업데이트 확인 및 캐시 삭제 + 자동 업데이트/새로고침
+    async function checkAndApplyUpdate(statusEl, btnEl) {
+        if (!statusEl || !btnEl) return;
+        btnEl.disabled = true;
+        statusEl.textContent = '업데이트 확인 중...';
+
+        try {
+            const bust = Date.now();
+            const [remoteRes, localRes] = await Promise.all([
+                fetch(`${REMOTE_INDEX_URL}?t=${bust}`, { cache: 'no-store' }),
+                fetch(new URL('./index.js', import.meta.url).href + `?t=${bust}`, { cache: 'no-store' }),
+            ]);
+
+            if (!remoteRes.ok) {
+                throw new Error('원격 저장소 응답 오류');
+            }
+
+            const remoteText = await remoteRes.text();
+            const localText = localRes.ok ? await localRes.text() : '';
+
+            const versionMatch = remoteText.match(/const\s+APP_VERSION\s*=\s*['"]([^'"]+)['"]/);
+            const remoteVersion = versionMatch ? versionMatch[1] : null;
+
+            const hasVersionDiff = remoteVersion && remoteVersion !== APP_VERSION;
+            const hasContentDiff = localText && remoteText.trim() !== localText.trim();
+
+            if (!hasVersionDiff && !hasContentDiff) {
+                statusEl.textContent = '현재 최신 버전입니다';
+                btnEl.disabled = false;
+                return;
+            }
+
+            statusEl.textContent = '업데이트 발견! 캐시 삭제 및 업데이트 중...';
+
+            // 1) 내부 오디오 캐시 비우기
+            sfxSampleCache.clear();
+            sfxLoadingMap.clear();
+            lastStartMap.clear();
+            sfxPreloadedAll = false;
+
+            // 2) 브라우저 Cache Storage 비우기
+            if (window.caches && typeof caches.keys === 'function') {
+                const keys = await caches.keys();
+                await Promise.all(keys.map((k) => caches.delete(k)));
+            }
+
+            // 3) SillyTavern 확장 업데이트 API 호출 시도
+            try {
+                const ctx = getContextSafe();
+                const headers = (ctx && typeof ctx.getRequestHeaders === 'function')
+                    ? ctx.getRequestHeaders()
+                    : { 'Content-Type': 'application/json' };
+
+                await fetch('/api/extensions/update', {
+                    method: 'POST',
+                    headers,
+                    body: JSON.stringify({ extensionName: EXTENSION_NAME, global: false }),
+                });
+            } catch (e) {
+                console.warn('[ASMR] 확장 업데이트 API 호출 실패, 새로고침으로 진행합니다:', e);
+            }
+
+            statusEl.textContent = '업데이트 완료! 새로고침합니다...';
+            setTimeout(() => {
+                window.location.reload();
+            }, 800);
+        } catch (err) {
+            console.warn('[ASMR] 업데이트 확인 실패:', err);
+            statusEl.textContent = '업데이트 확인에 실패했습니다.';
+            btnEl.disabled = false;
+        }
+    }
+
     window.STrawberry = {
         getSettings: () => settings,
         toggleSettings: toggleSettingsPanel,
@@ -420,7 +497,7 @@
         document.addEventListener('click', (e) => {
             if (!e.isTrusted) return;
             if (e.target && e.target.closest('button, a, .menu_button, .fa-solid, .interactable, .inline-drawer-toggle')) {
-                if (e.target.closest('#sb_test_key, #sb_test_tap')) return;
+                if (e.target.closest('#sb_test_key, #sb_test_tap, #sb_check_update')) return;
                 playFeedback('tap');
             }
         }, true);
@@ -475,6 +552,10 @@
                         <button id="sb_test_key" class="menu_button" type="button">⌨️ 타건 테스트</button>
                         <button id="sb_test_tap" class="menu_button" type="button">🖱️ 클릭 테스트</button>
                     </div>
+                    <div style="margin-top: 10px;">
+                        <button id="sb_check_update" class="menu_button" type="button" style="width: 100%;">🔄업데이트 확인</button>
+                        <div id="sb_update_status" style="margin-top: 6px; font-size: 0.9em; opacity: 0.85;"></div>
+                    </div>
                 </div>
             </div>
         </div>`;
@@ -487,6 +568,8 @@
         const volText = document.getElementById('sb_asmr_vol_text');
         const keyEl = document.getElementById('sb_asmr_key');
         const tapEl = document.getElementById('sb_asmr_tap');
+        const updateBtn = document.getElementById('sb_check_update');
+        const updateStatus = document.getElementById('sb_update_status');
 
         modeEl.value = a.mode;
         styleEl.value = VALID_STYLES.includes(a.style) ? a.style : 'pebble';
@@ -508,6 +591,10 @@
         document.getElementById('sb_test_tap').addEventListener('click', (e) => {
             e.stopPropagation();
             playFeedback('tap', true);
+        });
+        updateBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            checkAndApplyUpdate(updateStatus, updateBtn);
         });
     }
 
