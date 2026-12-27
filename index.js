@@ -30,7 +30,7 @@
         honey_key:  { dur: 0.22,  gainBoost: 2.0,  energyRatio: 0.22 },
         honey_tap:  { dur: 0.28,  gainBoost: 1.4,  energyRatio: 0.22 },
 
-        ice_key:    { dur: 0.20,  gainBoost: 1.2,  energyRatio: 0.25 },
+        ice_key:    { dur: 0.35,  gainBoost: 0.95, energyRatio: 0.20 },
         ice_tap:    { dur: 0.45,  gainBoost: 1.1,  energyRatio: 0.18, onlyIndex: 1 },
     };
 
