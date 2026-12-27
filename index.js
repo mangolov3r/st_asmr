@@ -131,8 +131,13 @@
         const minRms = Math.max(0.004, maxRms * cfg.energyRatio);
         const maxStartAllowed = Math.max(0, totalDur - cfg.dur);
 
+        // honey_key는 나무/용기 부딪히는 듯한 순간 피크(날카로운 충격음)가 있는 구간 제외
         let validStarts = windows
-            .filter((w) => w.rms >= minRms && w.startSec <= maxStartAllowed)
+            .filter((w) => {
+                if (w.rms < minRms || w.startSec > maxStartAllowed) return false;
+                if (cacheKey === 'honey_key' && w.rms > maxRms * 0.72) return false;
+                return true;
+            })
             .map((w) => w.startSec);
 
         if (validStarts.length === 0) {
